@@ -27,11 +27,16 @@ tools/validate.py           validates all examples against the schema
 ## Commands
 
 ```
-pip install jsonschema        # once
-python3 tools/validate.py     # validate all example worlds
+npm install                   # once
+npm run dev                   # start the viewer (Vite dev server)
+npm run validate              # validate all example worlds (ajv)
+npm run build                 # typecheck + production build
+
+pip install jsonschema        # once (Python toolchain)
+python3 tools/validate.py     # validate all example worlds (jsonschema)
 ```
 
-The viewer (Phase 1) will add `npm install`, `npm run dev`, and `npm run validate`; update this section when it lands.
+`npm run validate` and `python3 tools/validate.py` are behaviorally equivalent; both must pass.
 
 ## Current phase
 
