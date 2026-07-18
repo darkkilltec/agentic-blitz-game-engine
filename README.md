@@ -26,14 +26,19 @@ CLAUDE.md                   constitution for agent coding sessions
 
 ## Getting started
 
-There is nothing to run yet except validation:
-
 ```bash
 pip install jsonschema
 python3 tools/validate.py
 ```
 
-To build the first viewer (Phase 1), open this repo in Claude Code (or another coding agent) and use the brief in [`prompts/spike-01-viewer.md`](prompts/spike-01-viewer.md). The result: `examples/room-01.json` rendered as a walkable first-person room in the browser, with hot reload and validation.
+## Running the viewer
+
+```bash
+npm install
+npm run dev
+```
+
+Open the printed URL (default http://localhost:5173), click into the scene, and walk with WASD + mouse look. The viewer loads `examples/room-01.json` by default; pick another world with `?world=<name>`. Editing the world file hot-reloads the scene in place; an invalid world shows a full-screen error overlay instead of rendering. `npm run validate` checks all example worlds against the schema (same behavior as `python3 tools/validate.py`).
 
 ## Roadmap (condensed)
 

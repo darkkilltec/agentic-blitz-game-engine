@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agentic Blitz — viewer</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+        font-family: system-ui, sans-serif;
+      }
+      #app {
+        height: 100%;
+      }
+      #hint {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        color: #fff;
+        background: rgba(0, 0, 0, 0.6);
+        padding: 0.8em 1.2em;
+        border-radius: 8px;
+        pointer-events: none;
+      }
+      #error-overlay {
+        position: fixed;
+        inset: 0;
+        display: none;
+        background: rgba(20, 0, 0, 0.95);
+        color: #ffd7d7;
+        padding: 2em;
+        overflow: auto;
+        z-index: 10;
+      }
+      #error-overlay h1 {
+        color: #ff6b6b;
+        margin-top: 0;
+      }
+      #error-overlay pre {
+        white-space: pre-wrap;
+        font-size: 0.95em;
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="hint">Click to enter — WASD to move, mouse to look, Esc to release</div>
+    <div id="error-overlay"><h1>World failed to load</h1><pre id="error-list"></pre></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
