@@ -5,15 +5,10 @@
 // Usage:  npm run validate   (or: node tools/validate.mjs)
 // Exit codes: 0 = all valid, 1 = at least one failure.
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import Ajv2020 from "ajv/dist/2020.js";
+import { join, relative } from "node:path";
+import { createWorldValidator, ROOT } from "./validator.mjs";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-
-const schema = JSON.parse(readFileSync(join(ROOT, "schema", "world.schema.json"), "utf8"));
-const ajv = new Ajv2020({ allErrors: true, strict: false });
-const validate = ajv.compile(schema);
+const validateWorld = createWorldValidator();
 
 const examplesDir = join(ROOT, "examples");
 const files = readdirSync(examplesDir)
@@ -38,14 +33,13 @@ for (const path of files) {
     continue;
   }
 
-  if (validate(data)) {
+  const errors = validateWorld(data);
+  if (errors.length === 0) {
     console.log(`OK    ${rel}`);
   } else {
     failed = true;
     console.log(`FAIL  ${rel}`);
-    for (const err of validate.errors) {
-      console.log(`      ${err.instancePath || "(root)"}: ${err.message}`);
-    }
+    for (const err of errors) console.log(`      ${err}`);
   }
 }
 

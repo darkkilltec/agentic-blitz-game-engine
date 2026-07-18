@@ -28,16 +28,18 @@ tools/validate.py           validates all examples against the schema
 
 ```
 npm install                   # once
-npm run dev                   # start the viewer (Vite dev server)
+cp .env.example .env          # once — add your ANTHROPIC_API_KEY (enables the AI loop)
+npm run dev                   # start the viewer (Vite dev server + /api/edit)
 npm run validate              # validate all example worlds (ajv)
+npm run test                  # server-side tests (edit flow validation gate)
 npm run build                 # typecheck + production build
 
 pip install jsonschema        # once (Python toolchain)
 python3 tools/validate.py     # validate all example worlds (jsonschema)
 ```
 
-`npm run validate` and `python3 tools/validate.py` are behaviorally equivalent; both must pass.
+`npm run validate` and `python3 tools/validate.py` are behaviorally equivalent; both must pass. The viewer runs without a `.env`; only the AI editing loop needs the key.
 
 ## Current phase
 
-**Phase 1 — viewer spike.** The task brief is `prompts/spike-01-viewer.md`. Follow its acceptance checklist exactly; nothing more, nothing less.
+**Phase 3 — building blocks.** The planned behavior vocabulary is `docs/building-blocks.md`; the roadmap row in `docs/spec.md` defines the exit criterion (first 5 blocks with tests, observer channel). Phases 1 (viewer, `prompts/spike-01-viewer.md`) and 2 (AI loop, `prompts/spike-02-ai-loop.md`) are done.

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { setupCommandBar } from "./commandbar";
 import { FirstPersonControls } from "./controls";
 import { buildScene, disposeScene, updateDoors, type BuiltScene } from "./scene";
 import { hideErrors, showErrors, validateWorld } from "./validate";
@@ -65,6 +66,10 @@ renderer.setAnimationLoop(() => {
     updateDoors(built, controls.position, dt);
   }
   renderer.render(scene, camera);
+});
+
+setupCommandBar(WORLD_NAME, () => {
+  renderer.domElement.requestPointerLock()?.catch?.(() => {});
 });
 
 const hint = document.getElementById("hint")!;

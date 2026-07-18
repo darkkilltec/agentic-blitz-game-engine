@@ -1,0 +1,108 @@
+// Fault injection for the /api/edit validation gate (DoD item 4):
+// an invalid model response must leave the world file untouched and
+// exercise the retry path exactly once.
+import assert from "node:assert/strict";
+import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+import { performEdit, stripFences } from "./edit.mjs";
+
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+function makeFixtureRoot() {
+  const root = mkdtempSync(join(tmpdir(), "blitz-edit-test-"));
+  cpSync(join(REPO, "schema"), join(root, "schema"), { recursive: true });
+  cpSync(join(REPO, "examples"), join(root, "examples"), { recursive: true });
+  return root;
+}
+
+const worldPath = (root) => join(root, "examples", "room-01.json");
+const validWorld = (name) =>
+  JSON.stringify({
+    formatVersion: 0,
+    meta: { name },
+    objects: [{ type: "floor", size: [10, 10] }],
+  });
+
+test("invalid model response: file untouched, retry exercised, errors reported", async () => {
+  const root = makeFixtureRoot();
+  const before = readFileSync(worldPath(root), "utf8");
+  const calls = [];
+  const callModel = async ({ messages }) => {
+    calls.push(messages.length);
+    return '{"formatVersion": 0, "meta": {}, "objects": []}'; // schema-invalid
+  };
+
+  const result = await performEdit({ root, world: "room-01", intent: "break it", callModel });
+
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.length > 0);
+  assert.equal(calls.length, 2, "must retry exactly once");
+  assert.equal(calls[1], 3, "retry must carry the error feedback turn");
+  assert.equal(readFileSync(worldPath(root), "utf8"), before, "file must be untouched");
+  rmSync(root, { recursive: true, force: true });
+});
+
+test("retry succeeding on second attempt writes the file", async () => {
+  const root = makeFixtureRoot();
+  let attempt = 0;
+  const callModel = async () => (++attempt === 1 ? "not json at all" : validWorld("Fixed"));
+
+  const result = await performEdit({ root, world: "room-01", intent: "fix", callModel });
+
+  assert.deepEqual(result, { ok: true });
+  const written = readFileSync(worldPath(root), "utf8");
+  assert.equal(JSON.parse(written).meta.name, "Fixed");
+  assert.ok(written.endsWith("}\n"), "2-space indent with trailing newline");
+  assert.ok(written.includes('\n  "meta"'));
+  rmSync(root, { recursive: true, force: true });
+});
+
+test("markdown fences are stripped before parsing", async () => {
+  const root = makeFixtureRoot();
+  const callModel = async () => "```json\n" + validWorld("Fenced") + "\n```";
+
+  const result = await performEdit({ root, world: "room-01", intent: "x", callModel });
+
+  assert.deepEqual(result, { ok: true });
+  assert.equal(JSON.parse(readFileSync(worldPath(root), "utf8")).meta.name, "Fenced");
+  rmSync(root, { recursive: true, force: true });
+});
+
+test("path traversal and bad world names are rejected before any I/O", async () => {
+  const root = makeFixtureRoot();
+  const before = readFileSync(worldPath(root), "utf8");
+  const callModel = async () => {
+    throw new Error("model must not be called");
+  };
+
+  for (const world of ["../secrets", "room 01", "Room-01", "", undefined, "a/b"]) {
+    const result = await performEdit({ root, world, intent: "x", callModel });
+    assert.equal(result.ok, false, `world name ${JSON.stringify(world)} must be rejected`);
+  }
+  assert.equal(readFileSync(worldPath(root), "utf8"), before);
+  rmSync(root, { recursive: true, force: true });
+});
+
+test("API error: file untouched, error reported", async () => {
+  const root = makeFixtureRoot();
+  const before = readFileSync(worldPath(root), "utf8");
+  const callModel = async () => {
+    throw new Error("network down");
+  };
+
+  const result = await performEdit({ root, world: "room-01", intent: "x", callModel });
+
+  assert.equal(result.ok, false);
+  assert.match(result.errors[0], /network down/);
+  assert.equal(readFileSync(worldPath(root), "utf8"), before);
+  rmSync(root, { recursive: true, force: true });
+});
+
+test("stripFences leaves plain JSON alone", () => {
+  assert.equal(stripFences('{"a": 1}'), '{"a": 1}');
+  assert.equal(stripFences('```\n{"a": 1}\n```'), '{"a": 1}');
+  assert.equal(stripFences('```json\n{"a": 1}\n```'), '{"a": 1}');
+});
