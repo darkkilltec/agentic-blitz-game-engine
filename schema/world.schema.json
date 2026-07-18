@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/PLACEHOLDER/agentic-blitz-game-engine/main/schema/world.schema.json",
+  "title": "Agentic Blitz world format (v0)",
+  "description": "A declarative, verifiable description of a walkable world. Units are meters, Y is up, coordinate system is right-handed (Three.js convention). See docs/spec.md for conventions.",
+  "type": "object",
+  "required": ["formatVersion", "meta", "objects"],
+  "additionalProperties": false,
+  "properties": {
+    "formatVersion": {
+      "const": 0,
+      "description": "Version of the world format. Breaking changes increment this."
+    },
+    "meta": { "$ref": "#/$defs/meta" },
+    "objects": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/object" }
+    }
+  },
+  "$defs": {
+    "vec2": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "vec3": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "description": "Hex color, e.g. #ffd9a0"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,63}$",
+      "description": "Optional stable identifier. Lowercase, digits, hyphens. Required once behaviors reference objects."
+    },
+    "material": {
+      "type": "string",
+      "enum": ["plaster", "wood", "brick", "stone", "metal", "grass"],
+      "default": "plaster",
+      "description": "Named material from the curated set. The viewer maps these to colors/textures."
+    },
+    "meta": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 500 },
+        "spawn": {
+          "$ref": "#/$defs/vec3",
+          "default": [0, 1, 4],
+          "description": "Player eye position at start. Player initially faces -Z."
+        },
+        "skyColor": { "$ref": "#/$defs/color", "default": "#87ceeb" },
+        "ambientLight": { "$ref": "#/$defs/color", "default": "#555555" }
+      }
+    },
+    "object": {
+      "oneOf": [
+        { "$ref": "#/$defs/floor" },
+        { "$ref": "#/$defs/wall" },
+        { "$ref": "#/$defs/box" },
+        { "$ref": "#/$defs/light" },
+        { "$ref": "#/$defs/door" }
+      ]
+    },
+    "floor": {
+      "type": "object",
+      "required": ["type", "size"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "floor" },
+        "id": { "$ref": "#/$defs/id" },
+        "pos": {
+          "$ref": "#/$defs/vec3",
+          "default": [0, 0, 0],
+          "description": "Center of the floor plane."
+        },
+        "size": {
+          "$ref": "#/$defs/vec2",
+          "description": "[width (x), depth (z)] in meters."
+        },
+        "material": { "$ref": "#/$defs/material" }
+      }
+    },
+    "wall": {
+      "type": "object",
+      "required": ["type", "from", "to"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "wall" },
+        "id": { "$ref": "#/$defs/id" },
+        "from": {
+          "$ref": "#/$defs/vec3",
+          "description": "One bottom corner of the wall face."
+        },
+        "to": {
+          "$ref": "#/$defs/vec3",
+          "description": "Opposite top corner. Wall height = to.y - from.y."
+        },
+        "thickness": { "type": "number", "exclusiveMinimum": 0, "default": 0.2 },
+        "material": { "$ref": "#/$defs/material" }
+      }
+    },
+    "box": {
+      "type": "object",
+      "required": ["type", "pos", "size"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "box" },
+        "id": { "$ref": "#/$defs/id" },
+        "pos": {
+          "$ref": "#/$defs/vec3",
+          "description": "Center of the box."
+        },
+        "size": {
+          "$ref": "#/$defs/vec3",
+          "description": "[x, y, z] extents in meters."
+        },
+        "rotationY": {
+          "type": "number",
+          "default": 0,
+          "description": "Rotation around the Y axis in degrees."
+        },
+        "material": { "$ref": "#/$defs/material" }
+      }
+    },
+    "light": {
+      "type": "object",
+      "required": ["type", "pos"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "light" },
+        "id": { "$ref": "#/$defs/id" },
+        "pos": { "$ref": "#/$defs/vec3" },
+        "color": { "$ref": "#/$defs/color", "default": "#ffffff" },
+        "intensity": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10,
+          "default": 1
+        }
+      }
+    },
+    "door": {
+      "type": "object",
+      "required": ["type", "pos"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "door" },
+        "id": { "$ref": "#/$defs/id" },
+        "pos": {
+          "$ref": "#/$defs/vec3",
+          "description": "Bottom-center of the door."
+        },
+        "size": {
+          "$ref": "#/$defs/vec2",
+          "default": [1, 2.1],
+          "description": "[width, height] in meters. Render thickness is up to the viewer (~0.05m)."
+        },
+        "rotationY": {
+          "type": "number",
+          "default": 0,
+          "description": "Rotation around the Y axis in degrees. 0 = door face looks along +Z."
+        },
+        "material": { "$ref": "#/$defs/material" },
+        "behavior": {
+          "type": "object",
+          "required": ["opensOn"],
+          "additionalProperties": false,
+          "default": { "opensOn": "proximity" },
+          "properties": {
+            "opensOn": {
+              "type": "string",
+              "enum": ["proximity", "always"],
+              "description": "v0 supports proximity and always. switch/key variants arrive with the building-blocks phase."
+            },
+            "radius": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 2,
+              "description": "Activation distance in meters (proximity only)."
+            }
+          }
+        }
+      }
+    }
+  }
+}
