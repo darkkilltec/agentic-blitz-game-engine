@@ -7,7 +7,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { createWorldValidator } from "../tools/validator.mjs";
 
 const WORLD_NAME_RE = /^[a-z0-9-]+$/;
-const DEFAULT_MODEL = "claude-sonnet-4-6";
+const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-4-6";
+const DEFAULT_OLLAMA_MODEL = "qwen2.5:7b";
 
 const CONVENTIONS = `Conventions (see the schema for the normative definitions):
 - Units are meters; the coordinate system is right-handed with Y up; the ground plane is XZ.
@@ -32,6 +33,39 @@ function buildSystemPrompt(schemaText) {
   ].join("\n\n");
 }
 
+// Keep AI edits reviewable as git diffs: number arrays and short objects stay
+// inline, matching the hand-written style of the golden files (DoD 5).
+const INLINE_WIDTH = 160;
+
+function fmtInline(value) {
+  if (Array.isArray(value)) return `[${value.map(fmtInline).join(", ")}]`;
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value).map(([k, v]) => `${JSON.stringify(k)}: ${fmtInline(v)}`);
+    return `{ ${entries.join(", ")} }`;
+  }
+  return JSON.stringify(value);
+}
+
+function fmtValue(value, indent) {
+  const inline = fmtInline(value);
+  if (indent.length + inline.length <= INLINE_WIDTH) return inline;
+  if (Array.isArray(value)) {
+    const items = value.map((v) => `${indent}  ${fmtValue(v, indent + "  ")}`);
+    return `[\n${items.join(",\n")}\n${indent}]`;
+  }
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value).map(
+      ([k, v]) => `${indent}  ${JSON.stringify(k)}: ${fmtValue(v, indent + "  ")}`
+    );
+    return `{\n${entries.join(",\n")}\n${indent}}`;
+  }
+  return inline;
+}
+
+export function formatWorld(world) {
+  return fmtValue(world, "") + "\n";
+}
+
 /** Strip accidental ``` fences from a model response. */
 export function stripFences(text) {
   const trimmed = text.trim();
@@ -39,9 +73,9 @@ export function stripFences(text) {
   return match ? match[1] : trimmed;
 }
 
-function defaultCallModel(apiKey) {
+function anthropicCallModel(apiKey) {
   const client = apiKey ? new Anthropic({ apiKey }) : new Anthropic();
-  const model = process.env.EDIT_MODEL || DEFAULT_MODEL;
+  const model = process.env.EDIT_MODEL || DEFAULT_ANTHROPIC_MODEL;
   return async ({ system, messages }) => {
     const response = await client.messages.create({
       model,
@@ -54,6 +88,34 @@ function defaultCallModel(apiKey) {
       .map((block) => block.text)
       .join("");
   };
+}
+
+// EDIT_PROVIDER=ollama: run edits against a local Ollama (D-012). Free and
+// offline; good for simple edits, weaker on multi-object geometry — the
+// validation gate applies either way.
+function ollamaCallModel() {
+  const url = process.env.OLLAMA_URL || "http://localhost:11434";
+  const model = process.env.EDIT_MODEL || DEFAULT_OLLAMA_MODEL;
+  return async ({ system, messages }) => {
+    const res = await fetch(`${url}/api/chat`, {
+      method: "POST",
+      body: JSON.stringify({
+        model,
+        stream: false,
+        think: false,
+        messages: [{ role: "system", content: system }, ...messages],
+        options: { num_ctx: 8192 },
+      }),
+    });
+    if (!res.ok) throw new Error(`Ollama HTTP ${res.status} (is \`ollama serve\` running at ${url}?)`);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    return data.message.content;
+  };
+}
+
+function defaultCallModel(apiKey) {
+  return process.env.EDIT_PROVIDER === "ollama" ? ollamaCallModel() : anthropicCallModel(apiKey);
 }
 
 /**
@@ -109,7 +171,7 @@ export async function performEdit({ root, world, intent, callModel, apiKey }) {
     }
 
     if (edited !== undefined && lastErrors.length === 0) {
-      writeFileSync(worldPath, JSON.stringify(edited, null, 2) + "\n");
+      writeFileSync(worldPath, formatWorld(edited));
       return { ok: true };
     }
 

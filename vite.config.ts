@@ -41,7 +41,9 @@ function editApiPlugin(env: Record<string, string>): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
-  if (env.EDIT_MODEL) process.env.EDIT_MODEL = env.EDIT_MODEL;
+  for (const key of ["EDIT_MODEL", "EDIT_PROVIDER", "OLLAMA_URL"]) {
+    if (env[key]) process.env[key] = env[key];
+  }
   return {
     plugins: [editApiPlugin(env)],
   };

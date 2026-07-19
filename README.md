@@ -50,6 +50,8 @@ npm run dev
 
 The instruction goes to a dev-server endpoint that asks Claude for the complete edited world, validates it against the schema (with one retry on validation errors), and writes it to `examples/<world>.json` — the running scene updates via the existing hot reload, and the change is an ordinary `git diff`. Invalid results never touch the file.
 
+No API key (or offline)? Set `EDIT_PROVIDER=ollama` in `.env` to run edits against a local Ollama (`ollama pull qwen2.5:7b` once). Fine for simple edits — changing properties, adding objects; multi-object geometry (e.g. putting a door into a wall) is where the Claude API earns its keep.
+
 ## Roadmap (condensed)
 
 Founding docs ✅ → browser viewer spike → AI editing loop (prompt → validated world edit → hot reload) → behavior building blocks + observer channel → engine layer (Godot headless + MCP) → shareable worlds. Details and exit criteria in [`docs/spec.md`](docs/spec.md).

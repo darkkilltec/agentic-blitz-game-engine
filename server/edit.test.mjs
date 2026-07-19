@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { performEdit, stripFences } from "./edit.mjs";
+import { formatWorld, performEdit, stripFences } from "./edit.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -55,8 +55,7 @@ test("retry succeeding on second attempt writes the file", async () => {
   assert.deepEqual(result, { ok: true });
   const written = readFileSync(worldPath(root), "utf8");
   assert.equal(JSON.parse(written).meta.name, "Fixed");
-  assert.ok(written.endsWith("}\n"), "2-space indent with trailing newline");
-  assert.ok(written.includes('\n  "meta"'));
+  assert.ok(written.endsWith("\n"), "trailing newline");
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -99,6 +98,18 @@ test("API error: file untouched, error reported", async () => {
   assert.match(result.errors[0], /network down/);
   assert.equal(readFileSync(worldPath(root), "utf8"), before);
   rmSync(root, { recursive: true, force: true });
+});
+
+test("formatWorld keeps diffs human-reviewable (golden-file style)", () => {
+  const golden = JSON.parse(readFileSync(join(REPO, "examples", "room-01.json"), "utf8"));
+  const text = formatWorld(golden);
+  assert.deepEqual(JSON.parse(text), golden, "formatting must not change the data");
+  assert.ok(text.includes('"spawn": [0, 1, 3]'), "number arrays stay inline");
+  assert.ok(
+    text.includes('{ "type": "floor", "id": "main-floor", "size": [10, 10], "material": "wood" }'),
+    "world objects stay on one line"
+  );
+  assert.ok(text.split("\n").length < 30, "no formatting explosion");
 });
 
 test("stripFences leaves plain JSON alone", () => {
