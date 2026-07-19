@@ -103,6 +103,7 @@ What agents must eventually be able to do, and when it lands:
 | D-013 | 2026-07 | Behavior layer is a pure TS module (`src/sim/`), shared by browser viewer and headless Node tests | Blocks must be testable headlessly per the catalog's acceptance rule; rendering stays a replaceable consumer | Phase 4, when the engine layer needs its own runtime |
 | D-014 | 2026-07 | Signals are flat `targets[]` id lists with three verbs (activate/deactivate/toggle); no conditional logic in data | Per building-blocks.md design rules — a block needing branching config is two missing blocks or an escape-hatch case | If blocks start needing branching config |
 | D-015 | 2026-07 | Observer channel = state endpoint (`/api/state`) + screenshot script (`tools/observe.mjs`); no input-injection API | The headless sim harness covers input replay; the network surface stays minimal | Phase 4, when MCP exposes the tool API |
+| D-016 | 2026-07 | Emissive materials enter the curated set, starting with `lava` | The "make the floor lava" edit showed the expressiveness gap: without emissives, models approximate mood with sky/ambient hacks | When more emissives are wanted (crystal, screen, neon) — consider a generic `emissive` property instead of more enum values |
 
 ## Open questions
 

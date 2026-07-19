@@ -5,7 +5,7 @@
 export type Vec2 = [number, number];
 export type Vec3 = [number, number, number];
 
-export type MaterialName = "plaster" | "wood" | "brick" | "stone" | "metal" | "grass";
+export type MaterialName = "plaster" | "wood" | "brick" | "stone" | "metal" | "grass" | "lava";
 
 export interface Meta {
   name: string;

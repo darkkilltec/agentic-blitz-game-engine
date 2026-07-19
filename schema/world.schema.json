@@ -43,9 +43,9 @@
     },
     "material": {
       "type": "string",
-      "enum": ["plaster", "wood", "brick", "stone", "metal", "grass"],
+      "enum": ["plaster", "wood", "brick", "stone", "metal", "grass", "lava"],
       "default": "plaster",
-      "description": "Named material from the curated set. The viewer maps these to colors/textures."
+      "description": "Named material from the curated set. The viewer maps these to colors/textures; lava is emissive (it glows)."
     },
     "meta": {
       "type": "object",
