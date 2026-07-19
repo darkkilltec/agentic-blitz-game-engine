@@ -8,39 +8,199 @@
     "ambientLight": "#555555"
   },
   "objects": [
-    { "type": "floor", "id": "main-floor", "size": [12, 24], "material": "stone" },
+    {
+      "type": "floor",
+      "id": "main-floor",
+      "size": [12, 24],
+      "material": "stone"
+    },
 
-    { "type": "wall", "id": "wall-south", "from": [-6, 0, 12], "to": [6, 3, 12], "material": "brick" },
-    { "type": "wall", "id": "wall-west", "from": [-6, 0, -12], "to": [-6, 3, 12], "material": "brick" },
-    { "type": "wall", "id": "wall-east", "from": [6, 0, -12], "to": [6, 3, 12], "material": "brick" },
-    { "type": "wall", "id": "wall-north-left", "from": [-6, 0, -12], "to": [-0.6, 3, -12], "material": "brick" },
-    { "type": "wall", "id": "wall-north-right", "from": [0.6, 0, -12], "to": [6, 3, -12], "material": "brick" },
+    {
+      "type": "wall",
+      "id": "wall-south",
+      "from": [-6, 0, 12],
+      "to": [6, 3, 12],
+      "material": "brick"
+    },
+    {
+      "type": "wall",
+      "id": "wall-west",
+      "from": [-6, 0, -12],
+      "to": [-6, 3, 12],
+      "material": "brick"
+    },
+    {
+      "type": "wall",
+      "id": "wall-east",
+      "from": [6, 0, -12],
+      "to": [6, 3, 12],
+      "material": "brick"
+    },
+    {
+      "type": "wall",
+      "id": "wall-north-left",
+      "from": [-6, 0, -12],
+      "to": [-0.6, 3, -12],
+      "material": "brick"
+    },
+    {
+      "type": "wall",
+      "id": "wall-north-right",
+      "from": [0.6, 0, -12],
+      "to": [6, 3, -12],
+      "material": "brick"
+    },
 
-    { "type": "wall", "id": "wall-ab-left", "from": [-6, 0, 4], "to": [-0.6, 3, 4], "material": "brick" },
-    { "type": "wall", "id": "wall-ab-right", "from": [0.6, 0, 4], "to": [6, 3, 4], "material": "brick" },
-    { "type": "wall", "id": "wall-bc-left", "from": [-6, 0, -4], "to": [-0.6, 3, -4], "material": "brick" },
-    { "type": "wall", "id": "wall-bc-right", "from": [0.6, 0, -4], "to": [6, 3, -4], "material": "brick" },
+    {
+      "type": "wall",
+      "id": "wall-ab-left",
+      "from": [-6, 0, 4],
+      "to": [-0.6, 3, 4],
+      "material": "brick"
+    },
+    {
+      "type": "wall",
+      "id": "wall-ab-right",
+      "from": [0.6, 0, 4],
+      "to": [6, 3, 4],
+      "material": "brick"
+    },
+    {
+      "type": "wall",
+      "id": "wall-bc-left",
+      "from": [-6, 0, -4],
+      "to": [-0.6, 3, -4],
+      "material": "brick"
+    },
+    {
+      "type": "wall",
+      "id": "wall-bc-right",
+      "from": [0.6, 0, -4],
+      "to": [6, 3, -4],
+      "material": "brick"
+    },
 
-    { "type": "wall", "id": "alcove-north", "from": [3, 0, 6], "to": [6, 3, 6], "material": "brick" },
-    { "type": "wall", "id": "alcove-south", "from": [3, 0, 9], "to": [6, 3, 9], "material": "brick" },
-    { "type": "wall", "id": "alcove-west-top", "from": [3, 0, 6], "to": [3, 3, 6.9], "material": "brick" },
-    { "type": "wall", "id": "alcove-west-bottom", "from": [3, 0, 8.1], "to": [3, 3, 9], "material": "brick" },
-    { "type": "door", "id": "alcove-door", "pos": [3, 0, 7.5], "size": [1.2, 2.1], "rotationY": 90, "material": "wood", "behavior": { "opensOn": "proximity", "radius": 2 } },
-    { "type": "pickup-key", "id": "key-gold", "pos": [4.5, 0.5, 7.5], "keyId": "gold" },
+    {
+      "type": "wall",
+      "id": "alcove-north",
+      "from": [3, 0, 6],
+      "to": [6, 3, 6],
+      "material": "brick"
+    },
+    {
+      "type": "wall",
+      "id": "alcove-south",
+      "from": [3, 0, 9],
+      "to": [6, 3, 9],
+      "material": "brick"
+    },
+    {
+      "type": "wall",
+      "id": "alcove-west-top",
+      "from": [3, 0, 6],
+      "to": [3, 3, 6.9],
+      "material": "brick"
+    },
+    {
+      "type": "wall",
+      "id": "alcove-west-bottom",
+      "from": [3, 0, 8.1],
+      "to": [3, 3, 9],
+      "material": "brick"
+    },
+    {
+      "type": "door",
+      "id": "alcove-door",
+      "pos": [3, 0, 7.5],
+      "size": [1.2, 2.1],
+      "rotationY": 90,
+      "material": "wood",
+      "behavior": { "opensOn": "proximity", "radius": 2 }
+    },
+    {
+      "type": "pickup-key",
+      "id": "key-gold",
+      "pos": [4.5, 0.5, 7.5],
+      "keyId": "gold"
+    },
 
-    { "type": "door", "id": "key-door", "pos": [0, 0, 4], "size": [1.2, 2.1], "material": "metal", "behavior": { "opensOn": "key", "keyId": "gold", "radius": 2 } },
+    {
+      "type": "door",
+      "id": "key-door",
+      "pos": [0, 0, 4],
+      "size": [1.2, 2.1],
+      "material": "metal",
+      "behavior": { "opensOn": "key", "keyId": "gold", "radius": 2 }
+    },
 
-    { "type": "zone-trigger", "id": "zone-gate", "pos": [0, 1.5, 0], "size": [4, 3, 4], "onEnter": ["gate-door"] },
-    { "type": "door", "id": "gate-door", "pos": [0, 0, -4], "size": [1.2, 2.1], "material": "wood", "behavior": { "opensOn": "switch" } },
+    {
+      "type": "zone-trigger",
+      "id": "zone-gate",
+      "pos": [0, 1.5, 0],
+      "size": [4, 3, 4],
+      "onEnter": ["gate-door"]
+    },
+    {
+      "type": "door",
+      "id": "gate-door",
+      "pos": [0, 0, -4],
+      "size": [1.2, 2.1],
+      "material": "wood",
+      "behavior": { "opensOn": "switch" }
+    },
 
-    { "type": "box", "id": "lava-pool", "pos": [4.5, 0.05, -10.5], "size": [2, 0.1, 2], "material": "lava" },
+    {
+      "type": "box",
+      "id": "lava-pool",
+      "pos": [4.5, 0.05, -10.5],
+      "size": [2, 0.1, 2],
+      "material": "lava"
+    },
 
-    { "type": "switch", "id": "final-lever", "pos": [-4.5, 0, -8], "targets": ["final-door"], "material": "metal" },
-    { "type": "pressure-plate", "id": "final-plate", "pos": [4, 0, -8], "size": [1.2, 1.2], "targets": ["final-door"], "material": "stone" },
-    { "type": "door", "id": "final-door", "pos": [0, 0, -12], "size": [1.2, 2.1], "material": "metal", "behavior": { "opensOn": "switch" } },
+    {
+      "type": "switch",
+      "id": "final-lever",
+      "pos": [-4.5, 0, -8],
+      "targets": ["final-door"],
+      "material": "metal"
+    },
+    {
+      "type": "pressure-plate",
+      "id": "final-plate",
+      "pos": [4, 0, -8],
+      "size": [1.2, 1.2],
+      "targets": ["final-door"],
+      "material": "stone"
+    },
+    {
+      "type": "door",
+      "id": "final-door",
+      "pos": [0, 0, -12],
+      "size": [1.2, 2.1],
+      "material": "metal",
+      "behavior": { "opensOn": "switch" }
+    },
 
-    { "type": "light", "id": "light-a", "pos": [0, 2.8, 8], "color": "#ffd9a0", "intensity": 1.6 },
-    { "type": "light", "id": "light-b", "pos": [0, 2.8, 0], "color": "#ffd9a0", "intensity": 1.6 },
-    { "type": "light", "id": "light-c", "pos": [0, 2.8, -8], "color": "#ffd9a0", "intensity": 1.6 }
+    {
+      "type": "light",
+      "id": "light-a",
+      "pos": [0, 2.8, 8],
+      "color": "#ffd9a0",
+      "intensity": 1.6
+    },
+    {
+      "type": "light",
+      "id": "light-b",
+      "pos": [0, 2.8, 0],
+      "color": "#ffd9a0",
+      "intensity": 1.6
+    },
+    {
+      "type": "light",
+      "id": "light-c",
+      "pos": [0, 2.8, -8],
+      "color": "#ffd9a0",
+      "intensity": 1.6
+    }
   ]
 }
