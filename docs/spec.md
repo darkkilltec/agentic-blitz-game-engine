@@ -68,9 +68,9 @@ What agents must eventually be able to do, and when it lands:
 | Validate a world without rendering it | 0 (done — `tools/validate.py`) |
 | Render a world and hot-reload on change | 1 |
 | Edit the world via LLM with schema-checked output | 2 |
-| Capture screenshots of the running viewer (CDP/Playwright) | 2–3 |
-| Query structured runtime state (player pos, door states, FPS) | 3 |
-| Inject inputs / replay recorded input sequences as tests | 3 |
+| Capture screenshots of the running viewer (CDP/Playwright) | 3 (done — `tools/observe.mjs --shot`) |
+| Query structured runtime state (player pos, door states, FPS) | 3 (done — `GET /api/state`, `tools/observe.mjs`) |
+| Inject inputs / replay recorded input sequences as tests | 3 (done headlessly — scripted inputs against `src/sim/`, see `test/`) |
 | Same capabilities against a native engine (Godot headless + MCP) | 4 |
 
 ## Roadmap
@@ -102,6 +102,7 @@ What agents must eventually be able to do, and when it lands:
 | D-012 | 2026-07 | Optional local edit provider (`EDIT_PROVIDER=ollama`, default model `qwen2.5:7b`); Claude API stays the default | Test/build the loop free and offline; benchmarked viable for property edits and adding objects, fails multi-object geometry (wall splits) — the validation gate applies either way | When local models handle the door/wall-split intent, or Phase 3 blocks need stronger semantics |
 | D-013 | 2026-07 | Behavior layer is a pure TS module (`src/sim/`), shared by browser viewer and headless Node tests | Blocks must be testable headlessly per the catalog's acceptance rule; rendering stays a replaceable consumer | Phase 4, when the engine layer needs its own runtime |
 | D-014 | 2026-07 | Signals are flat `targets[]` id lists with three verbs (activate/deactivate/toggle); no conditional logic in data | Per building-blocks.md design rules — a block needing branching config is two missing blocks or an escape-hatch case | If blocks start needing branching config |
+| D-015 | 2026-07 | Observer channel = state endpoint (`/api/state`) + screenshot script (`tools/observe.mjs`); no input-injection API | The headless sim harness covers input replay; the network surface stays minimal | Phase 4, when MCP exposes the tool API |
 
 ## Open questions
 

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { setupCommandBar } from "./commandbar";
 import { FirstPersonControls } from "./controls";
 import { buildScene, disposeScene, updateVisuals, type BuiltScene } from "./scene";
-import { createSim, tick, type Sim } from "./sim/sim.ts";
+import { createSim, snapshot, tick, type Sim } from "./sim/sim.ts";
 import { hideErrors, showErrors, validateWorld } from "./validate";
 import { applyDefaults } from "./world";
 
@@ -71,6 +71,7 @@ document.addEventListener("keydown", (e) => {
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1);
+  if (dt > 0) smoothedFps += (1 / dt - smoothedFps) * 0.1;
   if (built && sim) {
     controls.update(dt, built.colliders);
     tick(
@@ -98,3 +99,20 @@ document.addEventListener("pointerlockchange", () => {
 
 void fetchWorld();
 setInterval(fetchWorld, POLL_MS);
+
+// Observer channel: report structured runtime state to the dev server so
+// agents can verify what their edits did (GET /api/state, D-015).
+let smoothedFps = 60;
+setInterval(() => {
+  if (!sim) return;
+  void fetch("/api/state", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      world: WORLD_NAME,
+      player: [controls.position.x, controls.position.y, controls.position.z],
+      fps: Math.round(smoothedFps),
+      state: snapshot(sim),
+    }),
+  }).catch(() => {});
+}, POLL_MS);
