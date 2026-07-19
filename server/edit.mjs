@@ -154,7 +154,9 @@ function openAICompatCallModel() {
     });
     const data = await res.json().catch(() => null);
     if (!res.ok) {
-      throw new Error(`${base} HTTP ${res.status}: ${data?.error?.message ?? "unknown error"}`);
+      // Some providers (e.g. Gemini's OpenAI layer) wrap the error in an array.
+      const err = Array.isArray(data) ? data[0]?.error : data?.error;
+      throw new Error(`${base} HTTP ${res.status}: ${err?.message ?? "unknown error"}`);
     }
     const text = data?.choices?.[0]?.message?.content;
     if (typeof text !== "string" || text === "") {
