@@ -1,28 +1,26 @@
 import * as THREE from "three";
 import { materialFor } from "./materials";
+import { blockKey, doorBlocks, type DoorRec, type Sim } from "./sim/sim.ts";
 import type { BoxObj, DoorObj, FloorObj, LightObj, WallObj, World } from "./world";
 
 export interface Collider {
   min: THREE.Vector3;
   max: THREE.Vector3;
   /** When set, the collider only blocks while the door is closed. */
-  door?: DoorRuntime;
+  door?: DoorRec;
 }
 
-export interface DoorRuntime {
+interface DoorVisual {
+  rec: DoorRec;
   mesh: THREE.Mesh;
   baseY: number;
   height: number;
-  center: THREE.Vector3;
-  behavior: DoorObj["behavior"];
-  /** 0 = closed, 1 = fully open. */
-  open: number;
 }
 
 export interface BuiltScene {
   group: THREE.Group;
   colliders: Collider[];
-  doors: DoorRuntime[];
+  doorVisuals: DoorVisual[];
 }
 
 const FLOOR_THICKNESS = 0.1;
@@ -104,7 +102,7 @@ function buildLight(obj: LightObj, out: BuiltScene): void {
   out.group.add(light);
 }
 
-function buildDoor(obj: DoorObj, out: BuiltScene): void {
+function buildDoor(obj: DoorObj, rec: DoorRec, out: BuiltScene): void {
   const [width, height] = obj.size;
   const rotY = deg(obj.rotationY);
   const geo = new THREE.BoxGeometry(width, height, DOOR_THICKNESS);
@@ -113,16 +111,7 @@ function buildDoor(obj: DoorObj, out: BuiltScene): void {
   mesh.position.set(obj.pos[0], baseY, obj.pos[2]);
   mesh.rotation.y = rotY;
   out.group.add(mesh);
-
-  const door: DoorRuntime = {
-    mesh,
-    baseY,
-    height,
-    center: new THREE.Vector3(obj.pos[0], obj.pos[1] + height / 2, obj.pos[2]),
-    behavior: obj.behavior,
-    open: obj.behavior.opensOn === "always" ? 1 : 0,
-  };
-  out.doors.push(door);
+  out.doorVisuals.push({ rec, mesh, baseY, height });
 
   const collider = rotatedFootprint(
     obj.pos[0],
@@ -133,13 +122,14 @@ function buildDoor(obj: DoorObj, out: BuiltScene): void {
     obj.pos[1],
     obj.pos[1] + height
   );
-  out.colliders.push({ ...collider, door });
+  out.colliders.push({ ...collider, door: rec });
 }
 
-export function buildScene(world: World, scene: THREE.Scene): BuiltScene {
-  const out: BuiltScene = { group: new THREE.Group(), colliders: [], doors: [] };
+export function buildScene(world: World, scene: THREE.Scene, sim: Sim): BuiltScene {
+  const out: BuiltScene = { group: new THREE.Group(), colliders: [], doorVisuals: [] };
+  const doorByKey = new Map(sim.doors.map((d) => [d.key, d]));
 
-  for (const obj of world.objects) {
+  world.objects.forEach((obj, index) => {
     switch (obj.type) {
       case "floor":
         buildFloor(obj, out);
@@ -154,10 +144,10 @@ export function buildScene(world: World, scene: THREE.Scene): BuiltScene {
         buildLight(obj, out);
         break;
       case "door":
-        buildDoor(obj, out);
+        buildDoor(obj, doorByKey.get(blockKey(obj, index))!, out);
         break;
     }
-  }
+  });
 
   scene.background = new THREE.Color(world.meta.skyColor);
   out.group.add(new THREE.AmbientLight(world.meta.ambientLight));
@@ -173,28 +163,12 @@ export function disposeScene(built: BuiltScene, scene: THREE.Scene): void {
   });
 }
 
-const DOOR_SPEED = 2.5; // fraction of full travel per second
-
-export function updateDoors(built: BuiltScene, playerPos: THREE.Vector3, dt: number): void {
-  for (const door of built.doors) {
-    let target = 1;
-    if (door.behavior.opensOn === "proximity") {
-      const dx = playerPos.x - door.center.x;
-      const dz = playerPos.z - door.center.z;
-      target = Math.hypot(dx, dz) <= door.behavior.radius ? 1 : 0;
-    }
-    door.open = THREE.MathUtils.clamp(
-      door.open + Math.sign(target - door.open) * DOOR_SPEED * dt,
-      0,
-      1
-    );
-    // Slide up: the door panel rises out of the doorway.
-    const eased = THREE.MathUtils.smoothstep(door.open, 0, 1);
-    door.mesh.position.y = door.baseY + eased * door.height;
+/** Sync render state from the sim. Slide up: the door panel rises out of the doorway. */
+export function updateVisuals(built: BuiltScene): void {
+  for (const visual of built.doorVisuals) {
+    const eased = THREE.MathUtils.smoothstep(visual.rec.open, 0, 1);
+    visual.mesh.position.y = visual.baseY + eased * visual.height;
   }
 }
 
-/** A door blocks movement until it is mostly open. */
-export function doorBlocks(door: DoorRuntime): boolean {
-  return door.open < 0.8;
-}
+export { doorBlocks };

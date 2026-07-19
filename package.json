@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "validate": "node tools/validate.mjs",
-    "test": "node --test server/*.test.mjs"
+    "test": "node --experimental-strip-types --test server/*.test.mjs test/*.test.mts"
   },
   "dependencies": {
     "three": "^0.166.0"

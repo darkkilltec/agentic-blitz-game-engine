@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { setupCommandBar } from "./commandbar";
 import { FirstPersonControls } from "./controls";
-import { buildScene, disposeScene, updateDoors, type BuiltScene } from "./scene";
+import { buildScene, disposeScene, updateVisuals, type BuiltScene } from "./scene";
+import { createSim, tick, type Sim } from "./sim/sim.ts";
 import { hideErrors, showErrors, validateWorld } from "./validate";
 import { applyDefaults } from "./world";
 
@@ -26,6 +27,7 @@ window.addEventListener("resize", () => {
 });
 
 let built: BuiltScene | null = null;
+let sim: Sim | null = null;
 let lastText: string | null = null;
 
 async function loadWorld(text: string, respawn: boolean): Promise<void> {
@@ -38,7 +40,8 @@ async function loadWorld(text: string, respawn: boolean): Promise<void> {
 
   const world = applyDefaults(result.data);
   if (built) disposeScene(built, scene);
-  built = buildScene(world, scene);
+  sim = createSim(world);
+  built = buildScene(world, scene, sim);
   if (respawn) controls.spawn(new THREE.Vector3(...world.meta.spawn));
 }
 
@@ -61,9 +64,10 @@ async function fetchWorld(): Promise<void> {
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1);
-  if (built) {
+  if (built && sim) {
     controls.update(dt, built.colliders);
-    updateDoors(built, controls.position, dt);
+    tick(sim, { pos: [controls.position.x, controls.position.y, controls.position.z] }, dt);
+    updateVisuals(built);
   }
   renderer.render(scene, camera);
 });

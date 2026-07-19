@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { doorBlocks, type Collider } from "./scene";
+import type { Collider } from "./scene";
+import { doorBlocks } from "./sim/sim.ts";
 
 const SPEED = 4; // m/s
 const PLAYER_RADIUS = 0.3;
