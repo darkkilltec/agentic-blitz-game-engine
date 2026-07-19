@@ -48,7 +48,8 @@ Normative definition: [`schema/world.schema.json`](../schema/world.schema.json).
 | Units | Meters. Sizes and positions are floats. |
 | Axes | Right-handed, **Y up** (Three.js default). Ground plane is XZ. |
 | Facing | Player initially looks along **−Z**. `rotationY` is degrees around Y, counterclockwise seen from above. |
-| Anchors | `box.pos` = center of the box. `door.pos` = bottom-center. `floor.pos` = center of the plane. `wall` uses `from` (bottom corner) → `to` (opposite top corner); height = `to.y − from.y`. |
+| Anchors | `box.pos` = center of the box. `door.pos` = bottom-center. `floor.pos` = center of the plane. `wall` uses `from` (bottom corner) → `to` (opposite top corner); height = `to.y − from.y`. `switch.pos` = bottom-center. `pressure-plate.pos` = center, on the floor surface. `zone-trigger.pos` = center of the volume. `pickup-key.pos` = center. |
+| Signals | Blocks send `activate` / `deactivate` / `toggle` to the objects listed in `targets` (by `id`). A `switch` sends `toggle` per use; a `pressure-plate` sends `activate` while pressed and `deactivate` on release; a `zone-trigger` sends `activate` to `onEnter` targets and `deactivate` to `onExit` targets. v0 receivers: doors with `opensOn: "switch"`. Duplicate ids and dangling target ids fail validation. |
 | Colors | 6-digit hex strings (`#ffd9a0`). |
 | Materials | Named enum from a curated set; the viewer maps names to colors/textures. Agents never invent material names. |
 | IDs | Optional, lowercase-kebab. Required in practice once behaviors reference other objects. |
@@ -99,6 +100,8 @@ What agents must eventually be able to do, and when it lands:
 | D-010 | 2026-07 | The edit channel is a server-side file write reusing the existing hot reload | World file stays the single source of truth; edits are git diffs by construction; no new scene code | If the loop needs to run without a writable checkout |
 | D-011 | 2026-07 | Vite dev-server middleware instead of a standalone server | One process, key stays server-side, zero deployment surface | When the loop must run outside dev |
 | D-012 | 2026-07 | Optional local edit provider (`EDIT_PROVIDER=ollama`, default model `qwen2.5:7b`); Claude API stays the default | Test/build the loop free and offline; benchmarked viable for property edits and adding objects, fails multi-object geometry (wall splits) — the validation gate applies either way | When local models handle the door/wall-split intent, or Phase 3 blocks need stronger semantics |
+| D-013 | 2026-07 | Behavior layer is a pure TS module (`src/sim/`), shared by browser viewer and headless Node tests | Blocks must be testable headlessly per the catalog's acceptance rule; rendering stays a replaceable consumer | Phase 4, when the engine layer needs its own runtime |
+| D-014 | 2026-07 | Signals are flat `targets[]` id lists with three verbs (activate/deactivate/toggle); no conditional logic in data | Per building-blocks.md design rules — a block needing branching config is two missing blocks or an escape-hatch case | If blocks start needing branching config |
 
 ## Open questions
 

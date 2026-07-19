@@ -50,8 +50,9 @@ export interface LightObj {
 }
 
 export interface DoorBehavior {
-  opensOn: "proximity" | "always";
+  opensOn: "proximity" | "always" | "switch" | "key";
   radius: number;
+  keyId?: string;
 }
 
 export interface DoorObj {
@@ -64,7 +65,53 @@ export interface DoorObj {
   behavior: DoorBehavior;
 }
 
-export type WorldObject = FloorObj | WallObj | BoxObj | LightObj | DoorObj;
+export interface SwitchObj {
+  type: "switch";
+  id?: string;
+  pos: Vec3;
+  targets: string[];
+  once: boolean;
+  material: MaterialName;
+}
+
+export interface PressurePlateObj {
+  type: "pressure-plate";
+  id?: string;
+  pos: Vec3;
+  size: Vec2;
+  targets: string[];
+  once: boolean;
+  material: MaterialName;
+}
+
+export interface ZoneTriggerObj {
+  type: "zone-trigger";
+  id?: string;
+  pos: Vec3;
+  size: Vec3;
+  onEnter: string[];
+  onExit: string[];
+  once: boolean;
+}
+
+export interface PickupKeyObj {
+  type: "pickup-key";
+  id?: string;
+  pos: Vec3;
+  keyId: string;
+  respawn: boolean;
+}
+
+export type WorldObject =
+  | FloorObj
+  | WallObj
+  | BoxObj
+  | LightObj
+  | DoorObj
+  | SwitchObj
+  | PressurePlateObj
+  | ZoneTriggerObj
+  | PickupKeyObj;
 
 export interface World {
   formatVersion: 0;
@@ -104,6 +151,23 @@ export function applyDefaults(raw: unknown): World {
         obj.material ??= "plaster";
         obj.behavior ??= { opensOn: "proximity", radius: 2 };
         obj.behavior.radius ??= 2;
+        break;
+      case "switch":
+        obj.once ??= false;
+        obj.material ??= "plaster";
+        break;
+      case "pressure-plate":
+        obj.size ??= [1, 1];
+        obj.once ??= false;
+        obj.material ??= "plaster";
+        break;
+      case "zone-trigger":
+        obj.onEnter ??= [];
+        obj.onExit ??= [];
+        obj.once ??= false;
+        break;
+      case "pickup-key":
+        obj.respawn ??= false;
         break;
     }
   }

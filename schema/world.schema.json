@@ -63,13 +63,23 @@
         "ambientLight": { "$ref": "#/$defs/color", "default": "#555555" }
       }
     },
+    "targets": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/id" },
+      "minItems": 1,
+      "description": "Ids of signal receivers. Referenced objects must declare an id (checked by the validators)."
+    },
     "object": {
       "oneOf": [
         { "$ref": "#/$defs/floor" },
         { "$ref": "#/$defs/wall" },
         { "$ref": "#/$defs/box" },
         { "$ref": "#/$defs/light" },
-        { "$ref": "#/$defs/door" }
+        { "$ref": "#/$defs/door" },
+        { "$ref": "#/$defs/switch" },
+        { "$ref": "#/$defs/pressure-plate" },
+        { "$ref": "#/$defs/zone-trigger" },
+        { "$ref": "#/$defs/pickup-key" }
       ]
     },
     "floor": {
@@ -180,16 +190,127 @@
           "properties": {
             "opensOn": {
               "type": "string",
-              "enum": ["proximity", "always"],
-              "description": "v0 supports proximity and always. switch/key variants arrive with the building-blocks phase."
+              "enum": ["proximity", "always", "switch", "key"],
+              "description": "proximity: opens near the player. always: starts open. switch: opens/closes on signals (activate/deactivate/toggle) from blocks targeting this door's id. key: opens near the player if they hold keyId."
             },
             "radius": {
               "type": "number",
               "exclusiveMinimum": 0,
               "default": 2,
-              "description": "Activation distance in meters (proximity only)."
+              "description": "Activation distance in meters (proximity and key)."
+            },
+            "keyId": {
+              "$ref": "#/$defs/id",
+              "description": "Required when opensOn is key (checked by the validators): the key the player must hold."
             }
           }
+        }
+      }
+    },
+    "switch": {
+      "type": "object",
+      "required": ["type", "pos", "targets"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "switch" },
+        "id": { "$ref": "#/$defs/id" },
+        "pos": {
+          "$ref": "#/$defs/vec3",
+          "description": "Bottom-center of the switch."
+        },
+        "targets": {
+          "$ref": "#/$defs/targets",
+          "description": "Receivers that get a toggle signal on each use."
+        },
+        "once": {
+          "type": "boolean",
+          "default": false,
+          "description": "If true, the switch works only the first time."
+        },
+        "material": { "$ref": "#/$defs/material" }
+      }
+    },
+    "pressure-plate": {
+      "type": "object",
+      "required": ["type", "pos", "targets"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "pressure-plate" },
+        "id": { "$ref": "#/$defs/id" },
+        "pos": {
+          "$ref": "#/$defs/vec3",
+          "description": "Center of the plate, on the floor surface."
+        },
+        "size": {
+          "$ref": "#/$defs/vec2",
+          "default": [1, 1],
+          "description": "[width (x), depth (z)] in meters."
+        },
+        "targets": {
+          "$ref": "#/$defs/targets",
+          "description": "Receivers: activate while pressed, deactivate on release."
+        },
+        "once": {
+          "type": "boolean",
+          "default": false,
+          "description": "If true, the plate stays activated after the first press."
+        },
+        "material": { "$ref": "#/$defs/material" }
+      }
+    },
+    "zone-trigger": {
+      "type": "object",
+      "required": ["type", "pos", "size"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "zone-trigger" },
+        "id": { "$ref": "#/$defs/id" },
+        "pos": {
+          "$ref": "#/$defs/vec3",
+          "description": "Center of the invisible trigger volume."
+        },
+        "size": {
+          "$ref": "#/$defs/vec3",
+          "description": "[x, y, z] extents of the volume in meters."
+        },
+        "onEnter": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/id" },
+          "default": [],
+          "description": "Receivers that get activate when the player enters."
+        },
+        "onExit": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/id" },
+          "default": [],
+          "description": "Receivers that get deactivate when the player exits."
+        },
+        "once": {
+          "type": "boolean",
+          "default": false,
+          "description": "If true, enter/exit fire only on the first visit."
+        }
+      }
+    },
+    "pickup-key": {
+      "type": "object",
+      "required": ["type", "pos", "keyId"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "pickup-key" },
+        "id": { "$ref": "#/$defs/id" },
+        "pos": {
+          "$ref": "#/$defs/vec3",
+          "description": "Center of the pickup; rendered floating slightly above."
+        },
+        "keyId": {
+          "$ref": "#/$defs/id",
+          "description": "The key granted when collected; matched by door behavior.keyId."
+        },
+        "respawn": {
+          "type": "boolean",
+          "default": false,
+          "description": "If true, the pickup reappears 10 seconds after collection."
         }
       }
     }
