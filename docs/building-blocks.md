@@ -2,7 +2,7 @@
 
 Building blocks are the middle expression layer: pre-built, tested, parameterizable behaviors that agents compose declaratively instead of writing code. Each block that ships must come with (1) a schema fragment, (2) tests, (3) a one-paragraph doc. Blocks communicate through object `id`s and three simple signals — `activate`, `deactivate`, `toggle` — so composition needs no scripting.
 
-**v0 status:** only `door` with `opensOn: proximity | always` is implemented (in the viewer spike). Everything else below is the planned vocabulary, roughly ordered by priority for Phase 3.
+**v0 status:** blocks #1–#5 are implemented (Phase 3): `door` with `opensOn: proximity | always | switch | key`, plus `switch`, `pressure-plate`, `zone-trigger`, and `pickup-key` — each with a schema fragment, headless tests (`test/`), and a golden usage in `examples/puzzle-01.json`. Signals work as described above (a switch sends `toggle`; a plate sends `activate` while pressed and `deactivate` on release; a zone sends `activate` to `onEnter` targets and `deactivate` to `onExit` targets; v0 receivers are doors with `opensOn: switch`). `linkedTo` from the door row is subsumed by `targets` on the sender side. Blocks #6 onward remain the planned vocabulary.
 
 | # | Block | What it does | Key parameters |
 |---|---|---|---|
