@@ -3,6 +3,7 @@
 // exercise the retry path exactly once.
 import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -158,6 +159,61 @@ test("provider resolution: explicit wins, credentials pick anthropic, else ollam
       else process.env[key] = value;
     }
   }
+});
+
+test("openai-compat provider: end-to-end against a fake endpoint", async (t) => {
+  const requests = [];
+  const fake = createServer((req, res) => {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      requests.push({ url: req.url, auth: req.headers.authorization, body: JSON.parse(body) });
+      res.setHeader("content-type", "application/json");
+      res.end(
+        JSON.stringify({ choices: [{ message: { role: "assistant", content: validWorld("From Fake") } }] })
+      );
+    });
+  });
+  await new Promise((r) => fake.listen(0, r));
+  const port = fake.address().port;
+
+  const saved = { ...process.env };
+  t.after(() => {
+    fake.close();
+    process.env = saved;
+  });
+  process.env.EDIT_PROVIDER = "openai-compat";
+  process.env.OPENAI_BASE_URL = `http://localhost:${port}/v1/`; // trailing slash on purpose
+  process.env.OPENAI_API_KEY = "sk-test";
+  process.env.EDIT_MODEL = "fake-model";
+
+  const root = makeFixtureRoot();
+  const result = await performEdit({ root, world: "room-01", intent: "x" }); // no injected callModel
+  assert.deepEqual(result, { ok: true });
+  assert.equal(JSON.parse(readFileSync(worldPath(root), "utf8")).meta.name, "From Fake");
+  assert.equal(requests[0].url, "/v1/chat/completions");
+  assert.equal(requests[0].auth, "Bearer sk-test");
+  assert.equal(requests[0].body.model, "fake-model");
+  assert.equal(requests[0].body.messages[0].role, "system");
+  rmSync(root, { recursive: true, force: true });
+});
+
+test("openai-compat provider: missing config yields a readable error, file untouched", async (t) => {
+  const saved = { ...process.env };
+  t.after(() => {
+    process.env = saved;
+  });
+  process.env.EDIT_PROVIDER = "openai-compat";
+  delete process.env.OPENAI_BASE_URL;
+  delete process.env.OPENAI_API_KEY;
+
+  const root = makeFixtureRoot();
+  const before = readFileSync(worldPath(root), "utf8");
+  const result = await performEdit({ root, world: "room-01", intent: "x" });
+  assert.equal(result.ok, false);
+  assert.match(result.errors[0], /OPENAI_BASE_URL, OPENAI_API_KEY and EDIT_MODEL/);
+  assert.equal(readFileSync(worldPath(root), "utf8"), before);
+  rmSync(root, { recursive: true, force: true });
 });
 
 test("stripFences leaves plain JSON alone", () => {

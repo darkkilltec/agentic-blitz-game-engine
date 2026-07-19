@@ -129,6 +129,41 @@ export function resolveProvider(apiKey) {
   return { provider: "ollama", fallback: true };
 }
 
+// EDIT_PROVIDER=openai-compat: any OpenAI-compatible endpoint (D-018) —
+// DeepSeek, Hugging Face Inference Providers, GitHub Models, Gemini, Groq,
+// OpenRouter. Configured entirely via OPENAI_BASE_URL / OPENAI_API_KEY /
+// EDIT_MODEL; plain fetch, no extra dependency.
+function openAICompatCallModel() {
+  const base = (process.env.OPENAI_BASE_URL || "").replace(/\/+$/, "");
+  const apiKey = process.env.OPENAI_API_KEY;
+  const model = process.env.EDIT_MODEL;
+  return async ({ system, messages }) => {
+    if (!base || !apiKey || !model) {
+      throw new Error(
+        "EDIT_PROVIDER=openai-compat needs OPENAI_BASE_URL, OPENAI_API_KEY and EDIT_MODEL in .env"
+      );
+    }
+    const res = await fetch(`${base}/chat/completions`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({
+        model,
+        max_tokens: 4096,
+        messages: [{ role: "system", content: system }, ...messages],
+      }),
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      throw new Error(`${base} HTTP ${res.status}: ${data?.error?.message ?? "unknown error"}`);
+    }
+    const text = data?.choices?.[0]?.message?.content;
+    if (typeof text !== "string" || text === "") {
+      throw new Error("Provider returned no text content");
+    }
+    return text;
+  };
+}
+
 function defaultCallModel(apiKey) {
   const { provider, fallback } = resolveProvider(apiKey);
   if (fallback) {
@@ -137,7 +172,20 @@ function defaultCallModel(apiKey) {
         "(quality differs; set ANTHROPIC_API_KEY or EDIT_PROVIDER in .env to choose explicitly)"
     );
   }
-  return provider === "ollama" ? ollamaCallModel() : anthropicCallModel(apiKey);
+  switch (provider) {
+    case "ollama":
+      return ollamaCallModel();
+    case "openai-compat":
+      return openAICompatCallModel();
+    case "anthropic":
+      return anthropicCallModel(apiKey);
+    default:
+      return async () => {
+        throw new Error(
+          `Unknown EDIT_PROVIDER "${provider}" — use anthropic, ollama, or openai-compat`
+        );
+      };
+  }
 }
 
 /**

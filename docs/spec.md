@@ -105,6 +105,7 @@ What agents must eventually be able to do, and when it lands:
 | D-015 | 2026-07 | Observer channel = state endpoint (`/api/state`) + screenshot script (`tools/observe.mjs`); no input-injection API | The headless sim harness covers input replay; the network surface stays minimal | Phase 4, when MCP exposes the tool API |
 | D-016 | 2026-07 | Emissive materials enter the curated set, starting with `lava` | The "make the floor lava" edit showed the expressiveness gap: without emissives, models approximate mood with sky/ambient hacks | When more emissives are wanted (crystal, screen, neon) — consider a generic `emissive` property instead of more enum values |
 | D-017 | 2026-07 | No credentials + no explicit `EDIT_PROVIDER` → loud fallback to local Ollama (server log) | Fresh clones get a working loop out of the box; loudness prevents blaming the system for local-model quality | If provider count grows beyond two — then a real provider registry |
+| D-018 | 2026-07 | Generic `openai-compat` provider (base URL + key + model from env) instead of per-vendor integrations | One plain-fetch provider covers DeepSeek, HF Inference Providers, GitHub Models, Gemini, Groq, OpenRouter; provider choice becomes a `.env` concern | If a vendor needs non-OpenAI request shapes (then revisit the D-017 registry note) |
 
 ## Open questions
 

@@ -73,7 +73,7 @@ function editApiPlugin(env: Record<string, string>): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
-  for (const key of ["EDIT_MODEL", "EDIT_PROVIDER", "OLLAMA_URL"]) {
+  for (const key of ["EDIT_MODEL", "EDIT_PROVIDER", "OLLAMA_URL", "OPENAI_BASE_URL", "OPENAI_API_KEY"]) {
     if (env[key]) process.env[key] = env[key];
   }
   return {
