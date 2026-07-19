@@ -40,6 +40,18 @@ npm run dev
 
 Open the printed URL (default http://localhost:5173), click into the scene, and walk with WASD + mouse look. The viewer loads `examples/room-01.json` by default; pick another world with `?world=<name>`. Editing the world file hot-reloads the scene in place; an invalid world shows a full-screen error overlay instead of rendering. `npm run validate` checks all example worlds against the schema (same behavior as `python3 tools/validate.py`).
 
+## AI loop
+
+```bash
+cp .env.example .env   # then put your ANTHROPIC_API_KEY in .env
+npm run dev
+# in the viewer: press Enter, type "make the floor stone", press Enter
+```
+
+The instruction goes to a dev-server endpoint that asks Claude for the complete edited world, validates it against the schema (with one retry on validation errors), and writes it to `examples/<world>.json` — the running scene updates via the existing hot reload, and the change is an ordinary `git diff`. Invalid results never touch the file.
+
+No API key (or offline)? Set `EDIT_PROVIDER=ollama` in `.env` to run edits against a local Ollama (`ollama pull qwen2.5:7b` once). Fine for simple edits — changing properties, adding objects; multi-object geometry (e.g. putting a door into a wall) is where the Claude API earns its keep.
+
 ## Roadmap (condensed)
 
 Founding docs ✅ → browser viewer spike → AI editing loop (prompt → validated world edit → hot reload) → behavior building blocks + observer channel → engine layer (Godot headless + MCP) → shareable worlds. Details and exit criteria in [`docs/spec.md`](docs/spec.md).

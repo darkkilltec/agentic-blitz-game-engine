@@ -95,6 +95,10 @@ What agents must eventually be able to do, and when it lands:
 | D-006 | 2026-07 | Repository language is English | Open-source reach; models handle English specs best | Community says otherwise |
 | D-007 | 2026-07 | Codename `agentic-blitz-game-engine`, rename allowed | Naming later is cheap: GitHub redirects renamed repos | At public launch |
 | D-008 | 2026-07 | Doors occupy gaps modeled explicitly (split wall segments) | Keeps geometry declarative; no CSG in v0 | If authoring pain appears |
+| D-009 | 2026-07 | AI edits rewrite the full world document, not JSON patches | Simplest correct thing; the validation gate checks a whole document; worlds are small | When worlds outgrow the context window or token cost bites |
+| D-010 | 2026-07 | The edit channel is a server-side file write reusing the existing hot reload | World file stays the single source of truth; edits are git diffs by construction; no new scene code | If the loop needs to run without a writable checkout |
+| D-011 | 2026-07 | Vite dev-server middleware instead of a standalone server | One process, key stays server-side, zero deployment surface | When the loop must run outside dev |
+| D-012 | 2026-07 | Optional local edit provider (`EDIT_PROVIDER=ollama`, default model `qwen2.5:7b`); Claude API stays the default | Test/build the loop free and offline; benchmarked viable for property edits and adding objects, fails multi-object geometry (wall splits) — the validation gate applies either way | When local models handle the door/wall-split intent, or Phase 3 blocks need stronger semantics |
 
 ## Open questions
 

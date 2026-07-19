@@ -46,11 +46,62 @@
         font-size: 0.95em;
         line-height: 1.5;
       }
+      #command-bar {
+        position: fixed;
+        left: 50%;
+        bottom: 2em;
+        transform: translateX(-50%);
+        width: min(40em, 90vw);
+        display: none;
+        gap: 0.5em;
+        align-items: center;
+        background: rgba(10, 10, 14, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 10px;
+        padding: 0.6em 0.9em;
+        z-index: 5;
+      }
+      #command-bar.open {
+        display: flex;
+      }
+      #command-input {
+        flex: 1;
+        background: transparent;
+        border: none;
+        outline: none;
+        color: #fff;
+        font: inherit;
+      }
+      #command-status {
+        color: #9fd49f;
+        white-space: nowrap;
+      }
+      #edit-errors {
+        position: fixed;
+        left: 50%;
+        bottom: 6em;
+        transform: translateX(-50%);
+        width: min(40em, 90vw);
+        display: none;
+        background: rgba(60, 10, 10, 0.9);
+        color: #ffd7d7;
+        border-radius: 10px;
+        padding: 0.6em 0.9em;
+        white-space: pre-wrap;
+        font-size: 0.9em;
+        z-index: 5;
+      }
     </style>
   </head>
   <body>
     <div id="app"></div>
-    <div id="hint">Click to enter — WASD to move, mouse to look, Esc to release</div>
+    <div id="hint">Click to enter — WASD to move, mouse to look, Enter to edit the world, Esc to release</div>
+    <div id="edit-errors"></div>
+    <form id="command-bar">
+      <input id="command-input" type="text" autocomplete="off" spellcheck="false"
+        placeholder="Describe a change… (e.g. make the floor stone)" />
+      <span id="command-status"></span>
+    </form>
     <div id="error-overlay"><h1>World failed to load</h1><pre id="error-list"></pre></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
