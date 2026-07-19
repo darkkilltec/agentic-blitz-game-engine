@@ -1,7 +1,26 @@
 import * as THREE from "three";
 import { materialFor } from "./materials";
-import { blockKey, doorBlocks, type DoorRec, type Sim } from "./sim/sim.ts";
-import type { BoxObj, DoorObj, FloorObj, LightObj, WallObj, World } from "./world";
+import {
+  blockKey,
+  doorBlocks,
+  type DoorRec,
+  type KeyRec,
+  type PlateRec,
+  type Sim,
+  type SwitchRec,
+} from "./sim/sim.ts";
+import type {
+  BoxObj,
+  DoorObj,
+  FloorObj,
+  LightObj,
+  PickupKeyObj,
+  PressurePlateObj,
+  SwitchObj,
+  WallObj,
+  World,
+  ZoneTriggerObj,
+} from "./world";
 
 export interface Collider {
   min: THREE.Vector3;
@@ -17,10 +36,30 @@ interface DoorVisual {
   height: number;
 }
 
+interface SwitchVisual {
+  rec: SwitchRec;
+  lever: THREE.Mesh;
+}
+
+interface PlateVisual {
+  rec: PlateRec;
+  mesh: THREE.Mesh;
+  baseY: number;
+}
+
+interface KeyVisual {
+  rec: KeyRec;
+  mesh: THREE.Mesh;
+  baseY: number;
+}
+
 export interface BuiltScene {
   group: THREE.Group;
   colliders: Collider[];
   doorVisuals: DoorVisual[];
+  switchVisuals: SwitchVisual[];
+  plateVisuals: PlateVisual[];
+  keyVisuals: KeyVisual[];
 }
 
 const FLOOR_THICKNESS = 0.1;
@@ -125,11 +164,87 @@ function buildDoor(obj: DoorObj, rec: DoorRec, out: BuiltScene): void {
   out.colliders.push({ ...collider, door: rec });
 }
 
-export function buildScene(world: World, scene: THREE.Scene, sim: Sim): BuiltScene {
-  const out: BuiltScene = { group: new THREE.Group(), colliders: [], doorVisuals: [] };
+const KEY_COLOR = 0xd4af37;
+const ZONE_DEBUG_COLOR = 0x00e5ff;
+
+function buildSwitch(obj: SwitchObj, rec: SwitchRec, out: BuiltScene): void {
+  const group = new THREE.Group();
+  group.position.set(obj.pos[0], obj.pos[1], obj.pos[2]);
+
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.5, 0.2), materialFor(obj.material));
+  base.position.y = 0.25;
+  group.add(base);
+
+  const lever = new THREE.Mesh(
+    new THREE.BoxGeometry(0.08, 0.5, 0.08),
+    new THREE.MeshStandardMaterial({ color: 0xcc3333, roughness: 0.6 })
+  );
+  lever.geometry.translate(0, 0.25, 0); // pivot at the lever's lower end
+  lever.position.y = 0.5;
+  group.add(lever);
+
+  out.group.add(group);
+  out.switchVisuals.push({ rec, lever });
+}
+
+function buildPlate(obj: PressurePlateObj, rec: PlateRec, out: BuiltScene): void {
+  const baseY = obj.pos[1] + 0.03;
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(obj.size[0], 0.06, obj.size[1]),
+    materialFor(obj.material)
+  );
+  mesh.position.set(obj.pos[0], baseY, obj.pos[2]);
+  out.group.add(mesh);
+  out.plateVisuals.push({ rec, mesh, baseY });
+}
+
+function buildPickupKey(obj: PickupKeyObj, rec: KeyRec, out: BuiltScene): void {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.25, 0.25, 0.25),
+    new THREE.MeshStandardMaterial({ color: KEY_COLOR, roughness: 0.3, metalness: 0.6 })
+  );
+  mesh.position.set(obj.pos[0], obj.pos[1], obj.pos[2]);
+  out.group.add(mesh);
+  out.keyVisuals.push({ rec, mesh, baseY: obj.pos[1] });
+}
+
+function buildZoneDebug(obj: ZoneTriggerObj, out: BuiltScene): void {
+  const geo = new THREE.BoxGeometry(obj.size[0], obj.size[1], obj.size[2]);
+  const edges = new THREE.LineSegments(
+    new THREE.EdgesGeometry(geo),
+    new THREE.LineBasicMaterial({ color: ZONE_DEBUG_COLOR })
+  );
+  edges.position.set(obj.pos[0], obj.pos[1], obj.pos[2]);
+  out.group.add(edges);
+  geo.dispose();
+}
+
+export interface BuildOptions {
+  /** Render invisible helpers (zone-trigger outlines). */
+  debug?: boolean;
+}
+
+export function buildScene(
+  world: World,
+  scene: THREE.Scene,
+  sim: Sim,
+  options: BuildOptions = {}
+): BuiltScene {
+  const out: BuiltScene = {
+    group: new THREE.Group(),
+    colliders: [],
+    doorVisuals: [],
+    switchVisuals: [],
+    plateVisuals: [],
+    keyVisuals: [],
+  };
   const doorByKey = new Map(sim.doors.map((d) => [d.key, d]));
+  const switchByKey = new Map(sim.switches.map((s) => [s.key, s]));
+  const plateByKey = new Map(sim.plates.map((p) => [p.key, p]));
+  const keyByKey = new Map(sim.keys.map((k) => [k.key, k]));
 
   world.objects.forEach((obj, index) => {
+    const key = blockKey(obj, index);
     switch (obj.type) {
       case "floor":
         buildFloor(obj, out);
@@ -144,7 +259,19 @@ export function buildScene(world: World, scene: THREE.Scene, sim: Sim): BuiltSce
         buildLight(obj, out);
         break;
       case "door":
-        buildDoor(obj, doorByKey.get(blockKey(obj, index))!, out);
+        buildDoor(obj, doorByKey.get(key)!, out);
+        break;
+      case "switch":
+        buildSwitch(obj, switchByKey.get(key)!, out);
+        break;
+      case "pressure-plate":
+        buildPlate(obj, plateByKey.get(key)!, out);
+        break;
+      case "pickup-key":
+        buildPickupKey(obj, keyByKey.get(key)!, out);
+        break;
+      case "zone-trigger":
+        if (options.debug) buildZoneDebug(obj, out);
         break;
     }
   });
@@ -163,11 +290,23 @@ export function disposeScene(built: BuiltScene, scene: THREE.Scene): void {
   });
 }
 
-/** Sync render state from the sim. Slide up: the door panel rises out of the doorway. */
-export function updateVisuals(built: BuiltScene): void {
+/** Sync render state from the sim. */
+export function updateVisuals(built: BuiltScene, time: number): void {
+  // Doors slide up: the panel rises out of the doorway.
   for (const visual of built.doorVisuals) {
     const eased = THREE.MathUtils.smoothstep(visual.rec.open, 0, 1);
     visual.mesh.position.y = visual.baseY + eased * visual.height;
+  }
+  for (const visual of built.switchVisuals) {
+    visual.lever.rotation.z = visual.rec.on ? -0.6 : 0.6;
+  }
+  for (const visual of built.plateVisuals) {
+    visual.mesh.position.y = visual.rec.pressed ? visual.baseY - 0.04 : visual.baseY;
+  }
+  for (const visual of built.keyVisuals) {
+    visual.mesh.visible = !visual.rec.collected;
+    visual.mesh.rotation.y = time * 1.5;
+    visual.mesh.position.y = visual.baseY + Math.sin(time * 2) * 0.08;
   }
 }
 

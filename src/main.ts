@@ -6,8 +6,10 @@ import { createSim, tick, type Sim } from "./sim/sim.ts";
 import { hideErrors, showErrors, validateWorld } from "./validate";
 import { applyDefaults } from "./world";
 
-const WORLD_NAME = new URLSearchParams(location.search).get("world") ?? "room-01";
+const QUERY = new URLSearchParams(location.search);
+const WORLD_NAME = QUERY.get("world") ?? "room-01";
 const WORLD_PATH = `/examples/${WORLD_NAME}.json`;
+const DEBUG = QUERY.get("debug") === "1";
 const POLL_MS = 500;
 
 const app = document.getElementById("app")!;
@@ -41,7 +43,7 @@ async function loadWorld(text: string, respawn: boolean): Promise<void> {
   const world = applyDefaults(result.data);
   if (built) disposeScene(built, scene);
   sim = createSim(world);
-  built = buildScene(world, scene, sim);
+  built = buildScene(world, scene, sim, { debug: DEBUG });
   if (respawn) controls.spawn(new THREE.Vector3(...world.meta.spawn));
 }
 
@@ -61,13 +63,26 @@ async function fetchWorld(): Promise<void> {
   await loadWorld(text, firstLoad); // hot reload keeps the player where they stand
 }
 
+let interactPending = false;
+document.addEventListener("keydown", (e) => {
+  if (e.code === "KeyE" && document.pointerLockElement) interactPending = true;
+});
+
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1);
   if (built && sim) {
     controls.update(dt, built.colliders);
-    tick(sim, { pos: [controls.position.x, controls.position.y, controls.position.z] }, dt);
-    updateVisuals(built);
+    tick(
+      sim,
+      {
+        pos: [controls.position.x, controls.position.y, controls.position.z],
+        interact: interactPending,
+      },
+      dt
+    );
+    interactPending = false;
+    updateVisuals(built, sim.time);
   }
   renderer.render(scene, camera);
 });
