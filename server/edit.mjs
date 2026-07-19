@@ -114,8 +114,30 @@ function ollamaCallModel() {
   };
 }
 
+/**
+ * Provider resolution (D-017): an explicit EDIT_PROVIDER always wins; without
+ * one, Anthropic is used when credentials exist, else we fall back to local
+ * Ollama — loudly, so quality differences are never a silent surprise.
+ */
+export function resolveProvider(apiKey) {
+  if (process.env.EDIT_PROVIDER) {
+    return { provider: process.env.EDIT_PROVIDER, fallback: false };
+  }
+  if (apiKey || process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN) {
+    return { provider: "anthropic", fallback: false };
+  }
+  return { provider: "ollama", fallback: true };
+}
+
 function defaultCallModel(apiKey) {
-  return process.env.EDIT_PROVIDER === "ollama" ? ollamaCallModel() : anthropicCallModel(apiKey);
+  const { provider, fallback } = resolveProvider(apiKey);
+  if (fallback) {
+    console.log(
+      "[edit] no Anthropic credentials found — falling back to local Ollama " +
+        "(quality differs; set ANTHROPIC_API_KEY or EDIT_PROVIDER in .env to choose explicitly)"
+    );
+  }
+  return provider === "ollama" ? ollamaCallModel() : anthropicCallModel(apiKey);
 }
 
 /**

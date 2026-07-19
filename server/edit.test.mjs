@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { formatWorld, performEdit, stripFences } from "./edit.mjs";
+import { formatWorld, performEdit, resolveProvider, stripFences } from "./edit.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -110,6 +110,33 @@ test("formatWorld keeps diffs human-reviewable (golden-file style)", () => {
     "world objects stay on one line"
   );
   assert.ok(text.split("\n").length < 30, "no formatting explosion");
+});
+
+test("provider resolution: explicit wins, credentials pick anthropic, else ollama fallback", () => {
+  const saved = {
+    EDIT_PROVIDER: process.env.EDIT_PROVIDER,
+    ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
+    ANTHROPIC_AUTH_TOKEN: process.env.ANTHROPIC_AUTH_TOKEN,
+  };
+  try {
+    delete process.env.EDIT_PROVIDER;
+    delete process.env.ANTHROPIC_API_KEY;
+    delete process.env.ANTHROPIC_AUTH_TOKEN;
+
+    assert.deepEqual(resolveProvider(undefined), { provider: "ollama", fallback: true });
+    assert.deepEqual(resolveProvider("sk-ant-x"), { provider: "anthropic", fallback: false });
+
+    process.env.ANTHROPIC_API_KEY = "sk-ant-x";
+    assert.deepEqual(resolveProvider(undefined), { provider: "anthropic", fallback: false });
+
+    process.env.EDIT_PROVIDER = "ollama"; // explicit beats credentials
+    assert.deepEqual(resolveProvider("sk-ant-x"), { provider: "ollama", fallback: false });
+  } finally {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 });
 
 test("stripFences leaves plain JSON alone", () => {
