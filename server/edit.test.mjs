@@ -101,15 +101,36 @@ test("API error: file untouched, error reported", async () => {
 });
 
 test("formatWorld keeps diffs human-reviewable (golden-file style)", () => {
-  const golden = JSON.parse(readFileSync(join(REPO, "examples", "room-01.json"), "utf8"));
-  const text = formatWorld(golden);
-  assert.deepEqual(JSON.parse(text), golden, "formatting must not change the data");
+  // Fixed fixture — examples/ on disk is mutable state (live AI edits).
+  const fixture = {
+    formatVersion: 0,
+    meta: {
+      name: "Fixture",
+      description:
+        "A long description that pushes the meta object over the inline width so it wraps like the golden files do.",
+      spawn: [0, 1, 3],
+    },
+    objects: [
+      { type: "floor", id: "main-floor", size: [10, 10], material: "wood" },
+      {
+        type: "door",
+        id: "north-door",
+        pos: [0, 0, -5],
+        size: [1.2, 2.1],
+        material: "metal",
+        behavior: { opensOn: "proximity", radius: 2 },
+      },
+    ],
+  };
+  const text = formatWorld(fixture);
+  assert.deepEqual(JSON.parse(text), fixture, "formatting must not change the data");
   assert.ok(text.includes('"spawn": [0, 1, 3]'), "number arrays stay inline");
   assert.ok(
     text.includes('{ "type": "floor", "id": "main-floor", "size": [10, 10], "material": "wood" }'),
     "world objects stay on one line"
   );
-  assert.ok(text.split("\n").length < 30, "no formatting explosion");
+  assert.ok(text.includes('"description"'), "meta wraps into its own lines");
+  assert.equal(text.split("\n").length, 13, "12 compact lines plus the trailing newline");
 });
 
 test("provider resolution: explicit wins, credentials pick anthropic, else ollama fallback", () => {
